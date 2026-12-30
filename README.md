@@ -67,8 +67,9 @@ To remove it: `ramble uninstall` (your archive stays unless you ask for it to go
   The first time, it says what Rambleon is; after that it stays out of the way.
 - `/ramble note the cave is extremely cursed` — your own words are the best evidence the writer gets.
 - `/ramble mark` — remember this moment and take a picture (there is a keybinding for it under AddOns).
-- Level ups and the first step into a new zone are photographed too; `/ramble shots off` (or the Pictures row on the
-  panel) if you would rather not.
+- Level ups, the first step into a new zone, deaths, new mounts and epic finds are photographed too, with the game's
+  interface out of sight for a blink (never in a fight, except when you die). `/ramble shots clean off` keeps it in the
+  picture; `/ramble shots off` (or the Pictures row on the panel) if you would rather have none.
 - `/ramble chapters` — read past chapters in game; click the text, Ctrl-A, Ctrl-C.
 - Log out when you are done. That is the save. A few seconds later the chapter is written on your Mac.
 
@@ -144,7 +145,7 @@ and it installs Rambleon for them.
 
 Recorded: where you went, quests accepted, completed and abandoned and their objectives, levels, experience, kills
 that gave experience (from the chat line), uncommon-or-better loot, deaths, who you grouped with and for how long,
-dungeons and the bosses you defeated in them, the inn you made home, achievements, screenshots (yours, and the ones it takes at level ups, marks and new zones), your notes and marks, playtime.
+dungeons and the bosses you defeated in them, the inn you made home, achievements, screenshots (yours, and the ones it takes at level ups, marks, new zones, deaths, mounts and epic finds), your notes and marks, playtime.
 
 For roleplayers, the words too: what was said in character within earshot (`/say`, `/emote`, `/yell`) and your own
 lines, word for word, gathered into the night's scenes on the story page and quoted by the chapter. The group's chat

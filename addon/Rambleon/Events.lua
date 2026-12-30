@@ -190,6 +190,7 @@ handlers.PLAYER_DEAD = function()
   ns.isDead = true
   ns.lastDeathAt = now
   ns.AddEvent("DEATH", ns.DeathFields())
+  ns.TakeScreenshot("DEATH", {}, 1.2)   -- once you are lying down
 end
 
 local function maybeRevived()
@@ -248,12 +249,29 @@ handlers.ACHIEVEMENT_EARNED = function(achievementID)
   ns.AddEvent("ACHIEVEMENT", { id = id, name = name })
 end
 
+-- A mount of your own. It is also a spell the client says you learned: one memory, not two.
+handlers.NEW_MOUNT_ADDED = function(mountID)
+  if not ns.enteredWorld or not ns.EnsureSession() then return end
+  local id, name, spellID = ns.Clean(mountID), nil, nil
+  if C_MountJournal and C_MountJournal.GetMountInfoByID then name, spellID = ns.SafeCall(C_MountJournal.GetMountInfoByID, id) end
+  name, spellID = ns.CleanString(name), ns.Clean(spellID)
+  if spellID then ns.recentSpells[spellID] = GetTime() end
+  if name then ns.recentSpells[name] = GetTime() end
+  ns.AddEvent("MOUNT", { mountID = id, name = name })
+  ns.TakeScreenshot("MOUNT", { name = name }, 0.5)
+end
+
+-- A fight starts while a picture has the interface hidden: bring it back at once.
+handlers.PLAYER_REGEN_DISABLED = function()
+  if ns.uiFaded then ns.RestoreUIAfterShot() end
+end
+
 handlers.SCREENSHOT_SUCCEEDED = function()
   if not ns.EnsureSession() then return end
   local p = ns.ConsumePendingShot()
   if p then
     ns.shotStatus = "ok"
-    ns.AddEvent("SCREENSHOT", { reason = p.reason, auto = true, level = p.level, zone = p.zone, subzone = p.subzone })
+    ns.AddEvent("SCREENSHOT", { reason = p.reason, auto = true, level = p.level, zone = p.zone, subzone = p.subzone, name = p.name })
   else
     ns.AddEvent("SCREENSHOT", { reason = "MANUAL" })
   end

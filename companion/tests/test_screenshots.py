@@ -109,6 +109,9 @@ def test_night_repairs_over_the_merged_timeline():
 def test_caption_without_events():
     assert caption({"reason": "LEVEL_UP", "level": 3}, []) == "Reached Level 3"
     assert caption({"reason": "ZONE_ENTER", "zone": "Darkshore"}, []) == "Entered Darkshore"
+    assert caption({"reason": "DEATH", "zone": "Westfall"}, []) == "Died in Westfall"
+    assert caption({"reason": "MOUNT", "name": "Black Ram"}, []) == "A new mount: Black Ram"
+    assert caption({"reason": "LOOT", "name": "Staff of Jordan", "zone": "Westfall"}, []) == "Found Staff of Jordan in Westfall"
     assert caption({}, []) == "Screenshot"
     shots = [{"file": "a", "takenAt": 100}]
     pair_screenshots(shots, [])

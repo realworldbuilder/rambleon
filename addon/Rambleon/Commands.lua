@@ -28,12 +28,20 @@ ns.COMMANDS = {
     end },
   { name = "mark", help = "remember this moment (takes a screenshot)",
     fn = function() ns.MarkMoment() end },
-  { name = "shots", aliases = { "screenshots" }, args = "on|off", help = "automatic screenshots at level ups, marks and new zones",
+  { name = "shots", aliases = { "screenshots" }, args = "on|off | clean on|off",
+    help = "automatic screenshots at level ups, marks, new zones, deaths, mounts and epic finds; clean hides the interface in them",
     fn = function(rest)
-      local on = onOff(rest)
-      if on ~= nil then ns.SetAutoShots(on) end
+      local word, value = rest:match("^(%S*)%s*(%S*)")
+      if word == "clean" then
+        local on = onOff(value)
+        if on ~= nil then ns.SetSetting("cleanShots", on) end
+      else
+        local on = onOff(word)
+        if on ~= nil then ns.SetAutoShots(on) end
+      end
       ns.Print("automatic screenshots are " .. (ns.AutoShotsEnabled() and "on" or "off")
-               .. " (level ups, /ramble mark, new zones; /ramble shots on|off)")
+               .. " (level ups, /ramble mark, new zones, deaths, mounts, epic finds; /ramble shots on|off), interface "
+               .. (ns.GetSetting("cleanShots") and "hidden" or "showing") .. " in them (/ramble shots clean on|off)")
     end },
   { name = "rp", aliases = { "roleplay" }, args = "[on|off] | party on|off",
     help = "remember what is said in character around you (/say, /emote, /yell); party adds the group's chat",

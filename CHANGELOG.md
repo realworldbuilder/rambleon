@@ -15,6 +15,9 @@ A roleplay night is words, and the record had none of them. Now it does.
 
 **In game (none of it seen in the real client yet, see `docs/progress.md`)**
 
+- **More pictures, and clean ones.** Deaths, new mounts and epic finds are photographed too, and the automatic pictures
+  hide the game's interface for a blink, so what they show is the world and you. Never in a fight, except when you die.
+  `/ramble shots clean off` keeps the interface in. New event type `MOUNT {mountID, name}`.
 - **What was said in character is remembered**, word for word: `/say`, `/emote` (both `/e` and the built-in
   emotes) and `/yell` from anyone within earshot, and your own lines. New file `Roleplay.lua`, one event type
   `CHAT {channel, speaker, surname, text, self, ooc}`, counter `rpLines`. Whispers, guild, trade and the numbered

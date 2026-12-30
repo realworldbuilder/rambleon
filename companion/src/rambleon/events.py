@@ -37,6 +37,12 @@ def _screenshot(ev: Event) -> str:
         return "Screenshot (marked moment)"
     if reason == "ZONE_ENTER":
         return f"Screenshot (entering {ev.get('zone')})"
+    if reason == "DEATH":
+        return "Screenshot (a death)"
+    if reason == "MOUNT":
+        return f"Screenshot ({ev.get('name') or 'a new mount'})"
+    if reason == "LOOT":
+        return f"Screenshot ({ev.get('name') or 'a rare find'})"
     return "Took a screenshot"
 
 
@@ -125,6 +131,7 @@ EVENTS: dict[str, EventType] = {
     "FLIGHT_PATH_DISCOVERED": EventType(lambda ev: f"Found the flight path at {ev.get('name') or place(ev) or 'this place'}"),
     "DISCOVERED": EventType(lambda ev: f"Discovered {ev.get('name')}", guide="passive", counter="discoveries"),
     "SPELL_LEARNED": EventType(lambda ev: f"Learned {ev.get('name') or 'a new spell'}", counter="spellsLearned"),
+    "MOUNT": EventType(lambda ev: f"Got a new mount: {ev.get('name') or 'one of your own'}", guide="anchor"),
     "BOAT_RIDE": EventType(lambda ev: f"Sailed from {ev.get('from')} to {ev.get('to')}", guide="passive"),
     "ACHIEVEMENT": EventType(lambda ev: f"Earned achievement: {ev.get('name') or ev.get('id')}", counter="achievements"),
     "SCREENSHOT": EventType(_screenshot, guide="passive", shot_fallback=False, counter="screenshots"),
