@@ -20,7 +20,7 @@ SCREENSHOT_RE = re.compile(r"^WoWScrnShot_(\d{2})(\d{2})(\d{2})_(\d{2})(\d{2})(\
 WINDOW = 60          # seconds of slack around the session when looking for files
 PAIR_WINDOW = 5      # seconds between a file's time and its SCREENSHOT event
 FALLBACK_SKIP = types_where(shot_fallback=False)
-INHERIT = ("reason", "auto", "level", "zone", "subzone")
+INHERIT = ("reason", "auto", "level", "zone", "subzone", "name")
 
 
 def screenshot_time(path: Path) -> int:
@@ -76,6 +76,12 @@ def caption(shot: dict[str, Any], events: list[dict[str, Any]]) -> str:
     if reason == "ZONE_ENTER":
         zone = shot.get("zone") or (ev or {}).get("zone")
         return f"Entered {zone}" if zone else f"Somewhere new{where}"
+    if reason == "DEATH":
+        return f"Died{where}"
+    if reason == "MOUNT":
+        return f"A new mount: {shot['name']}" if shot.get("name") else f"A new mount{where}"
+    if reason == "LOOT":
+        return f"Found {shot['name']}{where}" if shot.get("name") else f"A rare find{where}"
     return f"Screenshot{where}"
 
 

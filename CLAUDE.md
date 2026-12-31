@@ -37,8 +37,8 @@ WoW: Forever → Rambleon AddOn (Lua) → SavedVariables (written on logout and 
 ```
 
 - **The log just runs.** There is no "end" button. Logging out is the save. `/ramble save` is an optional flush.
-- **Pictures**: the AddOn calls `Screenshot()` at level ups, `/ramble mark` and the first visit to a new zone (UI visible,
-  `/ramble shots on|off`). The `SCREENSHOT` event carries the reason; the companion pairs the file, captions it, copies it
+- **Pictures**: the AddOn calls `Screenshot()` at level ups, `/ramble mark`, the first visit to a new zone, deaths, new mounts and
+  epic finds, with the UI faded for a blink (`/ramble shots on|off`, `/ramble shots clean on|off`). The `SCREENSHOT` event carries the reason; the companion pairs the file, captions it, copies it
   into `archive/screenshots/`, and the story page shows a hero picture plus the rest on the timeline.
 - **Sharing is manual by default**: `ramble share tonight` copies the page and web-sized pictures into `site/example`,
   commits and pushes after asking. A Mac can opt in to automatic sharing with `[share] auto = true` in the gitignored

@@ -510,6 +510,15 @@ RambleonDB = {
 ["zone"] = "Teldrassil",
 },
 {
+["level"] = 12,
+["mountID"] = 71,
+["name"] = "Black Ram",
+["subzone"] = "Dolanaar",
+["t"] = 1789927330,
+["type"] = "MOUNT",
+["zone"] = "Teldrassil",
+},
+{
 ["id"] = 6,
 ["level"] = 12,
 ["name"] = "Level 10",
@@ -729,6 +738,7 @@ RambleonDB = {
 },
 ["settings"] = {
 ["autoScreenshots"] = true,
+["cleanShots"] = true,
 ["debug"] = false,
 ["rpChat"] = true,
 ["rpParty"] = true,

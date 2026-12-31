@@ -33,7 +33,7 @@ jobs:
         run: |
           mkdir -p dist
           rm -f addon/Rambleon/Chapters.lua
-          (cd addon && zip -r "../dist/Rambleon-${GITHUB_REF_NAME}.zip" Rambleon -x '*.DS_Store')
+          (cd addon && zip -r "../dist/Rambleon-${GITHUB_REF_NAME//\//-}.zip" Rambleon -x '*.DS_Store')
       - uses: actions/upload-artifact@v4
         with:
           name: rambleon-${{ github.sha }}

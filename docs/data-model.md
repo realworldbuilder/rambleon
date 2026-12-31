@@ -11,7 +11,7 @@ Only strings, numbers, booleans and tables are ever stored (`ns.Clean` enforces 
 RambleonDB = {
   schemaVersion = 1,
   addonVersion = "0.4.0",
-  settings = { autoScreenshots = true, debug = false, welcomed = false, rpChat = true, rpParty = false },   -- defaults in Session.lua; see below
+  settings = { autoScreenshots = true, cleanShots = true, debug = false, welcomed = false, rpChat = true, rpParty = false },   -- defaults in Session.lua; see below
   sessions = {                     -- array, oldest first; at most 10 non-active sessions are kept in WoW
     {
       id = "2026-09-21T201547Z_rambleon-birdsong",
@@ -60,9 +60,10 @@ types in step; `docs/extending.md` shows how to add one.
 | `FLIGHT_PATH_DISCOVERED {name}` | "New flight path discovered!", at the place it was said (0.5.0) |
 | `DISCOVERED {name, xp}` | "Discovered X" (the exploration message); counter `discoveries` (0.5.0) |
 | `SPELL_LEARNED {spellID, name}` | a spell or ability learned; counter `spellsLearned` (0.5.0) |
+| `MOUNT {mountID, name}` | a new mount (`NEW_MOUNT_ADDED`); not also a `SPELL_LEARNED` |
 | `BOAT_RIDE {from, to}` | two docks of one route within eight minutes, no hearth or flight between (0.5.0) |
 | `ACHIEVEMENT {id, name}` | |
-| `SCREENSHOT` | `reason` (`LEVEL_UP` \| `MARK` \| `ZONE_ENTER` \| `MANUAL`), `auto`, and for automatic shots the `level`/`zone`/`subzone` of the moment; the companion finds the file by time |
+| `SCREENSHOT` | `reason` (`LEVEL_UP` \| `MARK` \| `ZONE_ENTER` \| `DEATH` \| `MOUNT` \| `LOOT` \| `MANUAL`), `auto`, and for automatic shots the `level`/`zone`/`subzone` of the moment (`name` for a mount or an item); the companion finds the file by time |
 | `NOTE {text}`, `MARK` | |
 | `FIRST_KILL {name, xp}` | first time an enemy of that name gave XP this session (from the "X dies, you gain N experience." chat line; no combat log). Since 0.5.0 also `mobLevel` and `classification` (rare/elite/rareelite/worldboss) when the target frame had shown it |
 | `OBJECTIVE_COMPLETE {questID, title, text}` | a quest objective finished, e.g. "8/8 Timberling slain" |
@@ -73,7 +74,7 @@ types in step; `docs/extending.md` shows how to add one.
 Every event also carries `level`, and `zone`/`subzone` unless it is a zone event itself. `SESSION_START` and
 `SESSION_END` carry `money` (copper) since 0.5.0; a night's gold is the difference.
 
-`RambleonDB.settings`: `autoScreenshots` (`/ramble shots on|off`, or the Pictures row on the panel), `rpChat`
+`RambleonDB.settings`: `autoScreenshots` (`/ramble shots on|off`, or the Pictures row on the panel), `cleanShots` (`/ramble shots clean on|off`), `rpChat`
 (`/ramble rp on|off`: remember what is said in character), `rpParty` (`/ramble rp party on|off`: the group's chat too), `debug`
 (`/ramble debug on|off`), `welcomed` (the first-run note has been shown). Missing keys get their defaults at load;
 keys the AddOn does not know are left alone. The companion never reads settings.

@@ -77,12 +77,16 @@ ns.EVENT_TYPES = {
   FLIGHT_PATH_DISCOVERED = { describe = function(ev) return "Found the flight path at " .. tostring(ev.name or place(ev) or "this place") end },
   DISCOVERED = { counter = "discoveries", describe = function(ev) return "Discovered " .. tostring(ev.name) end },
   SPELL_LEARNED = { counter = "spellsLearned", describe = function(ev) return "Learned " .. tostring(ev.name or "a new spell") end },
+  MOUNT = { describe = function(ev) return "Got a new mount: " .. tostring(ev.name or "one of your own") end },
   BOAT_RIDE = { describe = function(ev) return "Sailed from " .. tostring(ev.from) .. " to " .. tostring(ev.to) end },
   ACHIEVEMENT = { counter = "achievements", describe = function(ev) return "Earned achievement: " .. tostring(ev.name or ev.id) end },
   SCREENSHOT = { counter = "screenshots", describe = function(ev)
     if ev.reason == "LEVEL_UP" then return "Screenshot (Level " .. tostring(ev.level) .. ")"
     elseif ev.reason == "MARK" then return "Screenshot (marked moment)"
     elseif ev.reason == "ZONE_ENTER" then return "Screenshot (entering " .. tostring(ev.zone) .. ")"
+    elseif ev.reason == "DEATH" then return "Screenshot (a death)"
+    elseif ev.reason == "MOUNT" then return "Screenshot (" .. tostring(ev.name or "a new mount") .. ")"
+    elseif ev.reason == "LOOT" then return "Screenshot (" .. tostring(ev.name or "a rare find") .. ")"
     end
     return "Took a screenshot"
   end },
