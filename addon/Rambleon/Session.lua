@@ -368,12 +368,20 @@ function ns.Heartbeat()
   ns.dirty = true
 end
 
+-- The end level only ever goes up. While the client quits, UnitLevel answers with the level the character logged
+-- in at, so every session with a level-up in it used to end one level low (28 Nov, 29 Nov and 1 Dec 2026: events
+-- up to 38, 39 and 40, endLevel 37, 38 and 39). AddEvent already raises it from each event's level.
+local function noteEndLevel(s)
+  local level = ns.Clean(ns.SafeCall(UnitLevel, "player"))
+  if type(level) == "number" and level > (tonumber(s.character.endLevel) or 0) then s.character.endLevel = level end
+end
+
 function ns.EndSession(reason)
   local s = ns.session
   if not s or s.state ~= "active" then return nil end
   flushPlaytime()
   ns.FlushPeople()
-  s.character.endLevel = ns.Clean(ns.SafeCall(UnitLevel, "player")) or s.character.endLevel
+  noteEndLevel(s)
   ns.AddEvent("SESSION_END", { reason = reason or "end_chapter", money = ns.Clean(ns.SafeCall(GetMoney)) })
   s.state = "ended"
   s.endedAt = ns.Now()
@@ -388,7 +396,7 @@ function ns.SuspendSession()
   if not s or s.state ~= "active" then return end
   flushPlaytime()
   ns.FlushPeople()
-  s.character.endLevel = ns.Clean(ns.SafeCall(UnitLevel, "player")) or s.character.endLevel
+  noteEndLevel(s)
   s.state = "suspended"
   s.lastSeen = ns.Now()
   ns.playedAnchor = nil
