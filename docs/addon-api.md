@@ -121,7 +121,8 @@ after a new mount and 0.8 s after an epic or legendary of your own. Guards: `typ
 rate limit, `RambleonDB.settings.autoScreenshots` (`/ramble shots on|off`). The reason is parked in `ns.pendingShot`
 and consumed by `SCREENSHOT_SUCCEEDED` (15 s TTL), so a manual screenshot in between would inherit it (rare, accepted).
 Rambleon's own panel and chapters reader are hidden for the picture and shown again after. The game's own UI is faded
-with `UIParent:SetAlpha(0)` 0.1 s before the picture (`cleanShots`, **unverified in game**), never in combat except for a
+with `UIParent:SetAlpha(0)` 0.1 s before the picture (`cleanShots`, seen in game 30 Dec 2026: gone for
+about 0.2 s at a death in combat, back by itself), never in combat except for a
 death, and comes back on the client's answer, on `PLAYER_REGEN_DISABLED`, or after a second. Files land in `<WoW>/Screenshots/WoWScrnShot_MMDDYY_HHMMSS.<jpg|tga|png>` per the
 `screenshotFormat` CVar; the companion converts to JPEG for the web (sips) and can only *display* jpg/png.
 
