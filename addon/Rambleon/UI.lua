@@ -40,11 +40,43 @@ local function label(parent, text, size, color, font)
   return fs
 end
 
+-- "ADD NOTE" on Rambleon's own parchment; "Add note" beside another add-on's buttons.
+local function caps(text)
+  if not ns.host then return text end
+  return (text:lower():gsub("%a", string.upper, 1))
+end
+
 local function button(parent, text, width)
   local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-  b:SetSize(width or 110, 24)
-  b:SetText(text)
+  b:SetSize(width or 110, ns.host and 22 or 24)
+  b:SetText(caps(text))
   return b
+end
+
+-- A window's background and edge: parchment, or the look of the add-on Rambleon joined.
+local function skin(f, alpha)
+  if ns.host and type(ns.host.Skin) == "function" and pcall(ns.host.Skin, f) then return end
+  if not f.SetBackdrop then return end
+  f:SetBackdrop({
+    bgFile = "Interface\\Buttons\\WHITE8X8",
+    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+    tile = false, edgeSize = 32,
+    insets = { left = 10, right = 10, top = 10, bottom = 10 },
+  })
+  f:SetBackdropColor(0.90, 0.82, 0.64, alpha)     -- parchment
+  f:SetBackdropBorderColor(0.75, 0.60, 0.35, 1)
+end
+
+-- Rambleon.Join: take the other add-on's colours, and its words in the popups. Before any window is built.
+function UI.Restyle(host)
+  for own, theirs in pairs({ [INK] = host.ink, [INK_SOFT] = host.soft, [GOLD] = host.gold }) do
+    for i = 1, 3 do own[i] = theirs[i] or own[i] end
+  end
+  if type(host.Skin) == "function" then TITLE_FONT = BODY_FONT end
+  for _, name in ipairs({ "RAMBLEON_NOTE", "RAMBLEON_END" }) do
+    local d = StaticPopupDialogs[name]
+    d.text, d.button1 = ns.Words(d.text), caps(d.button1)
+  end
 end
 
 local function build()
@@ -59,16 +91,7 @@ local function build()
   panel:RegisterForDrag("LeftButton")
   panel:SetScript("OnDragStart", panel.StartMoving)
   panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
-  if panel.SetBackdrop then
-    panel:SetBackdrop({
-      bgFile = "Interface\\Buttons\\WHITE8X8",
-      edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-      tile = false, edgeSize = 32,
-      insets = { left = 10, right = 10, top = 10, bottom = 10 },
-    })
-    panel:SetBackdropColor(0.90, 0.82, 0.64, 0.97)     -- parchment
-    panel:SetBackdropBorderColor(0.75, 0.60, 0.35, 1)
-  end
+  skin(panel, 0.97)
   -- Optional parchment atlas; harmless if the atlas does not exist on this client.
   local parchment = panel:CreateTexture(nil, "BACKGROUND", nil, 1)
   parchment:SetPoint("TOPLEFT", 12, -12)
@@ -172,17 +195,22 @@ function UI.Get()
   return panel or build()
 end
 
+-- { { label, text }, ... } for tonight; empty before the session starts.
+function UI.StatLines()
+  local st, out = ns.Journal.Stats(), {}
+  if not st then return out end
+  for i, r in ipairs(STAT_ROWS) do
+    local v = st[r.key]
+    out[i] = { r.label, r.format and r.format(v) or tostring(v) }
+  end
+  return out
+end
+
 function UI.Refresh()
   if not panel or not panel:IsShown() then return end
   ns.dirty = false
   panel.title:SetText(string.upper(ns.DisplayName()))
-  local st = ns.Journal.Stats()
-  if st then
-    for _, r in ipairs(STAT_ROWS) do
-      local v = st[r.key]
-      panel.stats[r.key]:SetText(r.format and r.format(v) or tostring(v))
-    end
-  end
+  for i, line in ipairs(UI.StatLines()) do panel.stats[STAT_ROWS[i].key]:SetText(line[2]) end
   panel.pictures:SetText(ns.AutoShotsEnabled() and "automatic  (click to turn off)" or "off  (click to turn on)")
   local recent = ns.Journal.RecentEvents(RECENT)
   for i = 1, RECENT do
@@ -205,6 +233,7 @@ function UI.Refresh()
 end
 
 function UI.Toggle()
+  if ns.host and type(ns.host.Toggle) == "function" then ns.host.Toggle() return end
   local p = UI.Get()
   if p:IsShown() then p:Hide() return end
   p:Show()
@@ -224,10 +253,19 @@ function UI.HideForScreenshot()
   for _, f in ipairs({ panel, chaptersFrame }) do
     if f and f:IsShown() then f:Hide(); table.insert(hidden, f) end
   end
-  return function() for _, f in ipairs(hidden) do f:Show() end end
+  local restore
+  if ns.host and type(ns.host.HidePanel) == "function" then
+    local ok, fn = pcall(ns.host.HidePanel)
+    restore = ok and type(fn) == "function" and fn or nil
+  end
+  return function()
+    for _, f in ipairs(hidden) do f:Show() end
+    if restore then pcall(restore) end
+  end
 end
 
 function UI.Flash(text, seconds)
+  if ns.host then return end          -- its panel has no banner; the chat line says the same
   local p = UI.Get()
   p.banner:SetText(text)
   UI.bannerUntil = GetTime() + (seconds or 3)
@@ -267,6 +305,8 @@ local function myChapters()
   return out
 end
 
+function UI.ChapterCount() return #myChapters() end
+
 local function buildChapters()
   local template = BackdropTemplateMixin and "BackdropTemplate" or nil
   local f = CreateFrame("Frame", "RambleonChaptersFrame", UIParent, template)
@@ -278,17 +318,12 @@ local function buildChapters()
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
   f:SetScript("OnDragStop", f.StopMovingOrSizing)
-  if f.SetBackdrop then
-    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-                    tile = false, edgeSize = 32, insets = { left = 10, right = 10, top = 10, bottom = 10 } })
-    f:SetBackdropColor(0.90, 0.82, 0.64, 0.98)
-    f:SetBackdropBorderColor(0.75, 0.60, 0.35, 1)
-  end
+  skin(f, 0.98)
   tinsert(UISpecialFrames, "RambleonChaptersFrame")
   local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -4, -4)
 
-  f.title = label(f, "CHAPTERS", 20, GOLD, TITLE_FONT)
+  f.title = label(f, caps("CHAPTERS"), ns.host and 16 or 20, GOLD, TITLE_FONT)
   f.title:SetPoint("TOP", 0, -20); f.title:SetJustifyH("CENTER")
   f.subtitle = label(f, "", 11, INK_SOFT)
   f.subtitle:SetPoint("TOP", f.title, "BOTTOM", 0, -2); f.subtitle:SetJustifyH("CENTER")
@@ -333,7 +368,7 @@ function UI.ShowChapter(index)
   local when = type(meta) == "table" and type(meta.published) == "string" and meta.published or nil
   if #chapters == 0 then
     f.subtitle:SetText(when and ("Published " .. when) or "Nothing published yet")
-    text = "No chapters yet.\n\nPlay, then log out. With `ramble watch` running on your Mac, tonight's chapter is written about ten minutes after you leave and shows up here next login.\n\nIn a hurry: /ramble save now, then `ramble summarize tonight` on the Mac, then /reload."
+    text = ns.Words("No chapters yet.\n\nPlay, then log out. With `ramble watch` running on your Mac, tonight's chapter is written about ten minutes after you leave and shows up here next login.\n\nIn a hurry: /ramble save now, then `ramble summarize tonight` on the Mac, then /reload.")
   else
     if index < 1 then index = 1 end
     if index > #chapters then index = #chapters end

@@ -5,7 +5,7 @@ local addonDir = here .. "/../Rambleon"
 local WoW = dofile(here .. "/wowstub.lua")
 
 local ns = {}
-local files = { "Forever.lua", "Util.lua", "EventTypes.lua", "Core.lua", "Session.lua", "Capture.lua", "Roleplay.lua", "Journal.lua", "Events.lua", "UI.lua", "Commands.lua" }
+local files = { "Forever.lua", "Util.lua", "EventTypes.lua", "Core.lua", "Session.lua", "Capture.lua", "Roleplay.lua", "Journal.lua", "Events.lua", "UI.lua", "Commands.lua", "Host.lua" }
 for _, f in ipairs(files) do
   local chunk, err = loadfile(addonDir .. "/" .. f)
   assert(chunk, err)
@@ -742,3 +742,37 @@ do
 end
 
 print("OK — " .. summary)
+
+-- Joined to another add-on (Host.lua): its voice, its command names, its panel; the same journal and the same saved data
+do
+  local db, before = RambleonDB, #WoW.chat
+  assertEq(#Rambleon.API.Stats(), 9, "nine numbers for tonight")
+  assertEq(Rambleon.API.Stats()[1][1], "Time", "each with its label")
+  assert(#Rambleon.API.Recent(3) <= 3 and Rambleon.API.Recent(3)[1][2], "the newest things, as text")
+  Rambleon.API.Set("rpParty", true)
+  assertEq(ns.GetSetting("rpParty"), true, "a setting is the same setting")
+  Rambleon.API.Set("rpParty", false)
+  local said, toggled, hid, shown, skinned = {}, 0, 0, 0, 0
+  assert(Rambleon.Join({
+    name = "Host", Print = function(t) said[#said + 1] = t end,
+    Words = function(t) return (t:gsub("/ramble", "/host journal")) end,
+    Toggle = function() toggled = toggled + 1 end,
+    HidePanel = function() hid = hid + 1; return function() shown = shown + 1 end end,
+    Skin = function() skinned = skinned + 1 end,
+    ink = { 1, 1, 1 }, soft = { 0.5, 0.5, 0.5 }, gold = { 0.8, 0.6, 0.3 },
+  }), "it joins")
+  assert(not Rambleon.Join({}), "once")
+  ns.OnPlayerLogin()
+  assertEq(#said, 0, "no login line of its own")
+  ns.HandleSlash("")
+  Rambleon.Toggle()
+  assertEq(toggled, 2, "/ramble and the key open the host's journal")
+  ns.HandleSlash("shots")
+  assert(said[#said]:find("/host journal shots", 1, true) and not said[#said]:find("/ramble", 1, true), "the host's command names")
+  assertEq(#WoW.chat, before, "nothing said past the host")
+  ns.UI.HideForScreenshot()()
+  assert(hid == 1 and shown == 1, "the host's panel stays out of the picture and comes back")
+  assertEq(StaticPopupDialogs.RAMBLEON_NOTE.button1, "Save note", "buttons in the host's case")
+  assert(RambleonDB == db, "the saved table is untouched")
+end
+print("ok: joined to a host")

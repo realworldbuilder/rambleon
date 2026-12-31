@@ -21,7 +21,21 @@ end
 
 local COLOR = "|cffd9a760"
 
+-- Text for the player. Joined to another add-on (Host.lua), that add-on may put its own command names in.
+function ns.Words(text)
+  local host = ns.host
+  if host and type(host.Words) == "function" then
+    local ok, out = pcall(host.Words, text)
+    if ok and type(out) == "string" then return out end
+  end
+  return text
+end
+
 function ns.Print(msg)
+  if ns.host and type(ns.host.Print) == "function" then
+    ns.host.Print(ns.Words(tostring(msg)))
+    return
+  end
   local line = COLOR .. "Rambleon|r: " .. tostring(msg)
   if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
     DEFAULT_CHAT_FRAME:AddMessage(line)

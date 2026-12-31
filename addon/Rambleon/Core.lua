@@ -23,6 +23,7 @@ end
 
 -- The one line Rambleon says at login.
 function ns.OnPlayerLogin()
+  if ns.host then return end          -- the add-on it joined says the one line for both
   if ns.IsFirstRun() then
     ns.Print("v" .. ns.VERSION .. " — welcome. Your adventure is being remembered from now on; type /ramble to see it.")
   else
