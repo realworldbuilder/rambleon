@@ -41,6 +41,7 @@ packages = ["src/rambleon"]
 "../addon/Rambleon/Events.lua" = "rambleon/addon/Rambleon/Events.lua"
 "../addon/Rambleon/UI.lua" = "rambleon/addon/Rambleon/UI.lua"
 "../addon/Rambleon/Commands.lua" = "rambleon/addon/Rambleon/Commands.lua"
+"../addon/Rambleon/Host.lua" = "rambleon/addon/Rambleon/Host.lua"
 "../addon/Rambleon/Bindings.xml" = "rambleon/addon/Rambleon/Bindings.xml"
 
 [tool.pytest.ini_options]
