@@ -79,7 +79,8 @@ matches chapters by it (slug only as a fallback for old files). Group members ar
 | `GROUP_ROSTER_UPDATE` | `GROUP_JOIN` / `GROUP_LEAVE`, people table | roster diff, names guarded against secret values, time together accumulated on heartbeat |
 | `UPDATE_INSTANCE_INFO`, `PLAYER_ENTERING_WORLD` | `INSTANCE_ENTER` / `INSTANCE_EXIT {name}` | via `IsInInstance()` transitions. Until 0.4.0 every loading screen reset the remembered state, so the exit (which is a loading screen) was never recorded: 18 enters, 0 exits in the archive |
 | `ACHIEVEMENT_EARNED` | `ACHIEVEMENT` | pcall-registered; may not exist |
-| `SCREENSHOT_SUCCEEDED` | `SCREENSHOT {reason, auto, level, zone, subzone}` | no payload; the companion pairs the file by time. `reason` is `LEVEL_UP`, `MARK`, `ZONE_ENTER` when the AddOn took the picture (`auto = true`), else `MANUAL` |
+| `NEW_MOUNT_ADDED` | `MOUNT {mountID, name}` | in the client's own API documentation, name from `C_MountJournal.GetMountInfoByID`. **Unverified** in game |
+| `SCREENSHOT_SUCCEEDED` | `SCREENSHOT {reason, auto, level, zone, subzone, name}` | no payload; the companion pairs the file by time. `reason` is `LEVEL_UP`, `MARK`, `ZONE_ENTER`, `DEATH`, `MOUNT`, `LOOT` when the AddOn took the picture (`auto = true`), else `MANUAL` |
 | `SCREENSHOT_FAILED` | — | clears the pending reason; `/ramble debug` shows `last: failed` |
 
 | `CHAT_MSG_SAY`, `CHAT_MSG_YELL`, `CHAT_MSG_EMOTE`, `CHAT_MSG_TEXT_EMOTE`, `CHAT_MSG_PARTY(_LEADER)`, `CHAT_MSG_RAID(_LEADER)` | `CHAT {channel, speaker, surname, text, self, ooc}` | the roleplay (`Roleplay.lua`, unreleased 2026-10-21). Read as the mainline 12.x signature `(text, sender, language, channelString, target, flags, zoneChannelID, channelIndex, channelBaseName, languageID, lineID, guid)`: slot 11 dedupes, slot 12 against `UnitGUID("player")` marks your own lines. **Unverified on Forever**: whether the sender is `Name`, `Name-Surname` or `Name Surname` (the AddOn splits on the dash), whether the guid is in slot 12, and whether a built-in emote comes as "You wave." for your own line |
@@ -115,10 +116,14 @@ Kept here because each one cost someone a night to find. None verified by Ramble
 
 The AddOn calls the global `Screenshot()` (retail API; other addons use it for level-up shots) from `ns.TakeScreenshot`
 in `Session.lua`: one second after `PLAYER_LEVEL_UP` (the glow), 0.2 s after `/ramble mark`, and one second after the
-`ZONE_ENTER` for the first visit to a new main zone tonight. Guards: `type(Screenshot) == "function"`, `pcall`, a 3 s
+`ZONE_ENTER` for the first visit to a new main zone tonight; since the clean pictures also 1.2 s after a death, 0.5 s
+after a new mount and 0.8 s after an epic or legendary of your own. Guards: `type(Screenshot) == "function"`, `pcall`, a 3 s
 rate limit, `RambleonDB.settings.autoScreenshots` (`/ramble shots on|off`). The reason is parked in `ns.pendingShot`
 and consumed by `SCREENSHOT_SUCCEEDED` (15 s TTL), so a manual screenshot in between would inherit it (rare, accepted).
-Rambleon's own panel and chapters reader are hidden for the picture and shown again after; the game's UI is not touched. Files land in `<WoW>/Screenshots/WoWScrnShot_MMDDYY_HHMMSS.<jpg|tga|png>` per the
+Rambleon's own panel and chapters reader are hidden for the picture and shown again after. The game's own UI is faded
+with `UIParent:SetAlpha(0)` 0.1 s before the picture (`cleanShots`, seen in game 30 Dec 2026: gone for
+about 0.2 s at a death in combat, back by itself), never in combat except for a
+death, and comes back on the client's answer, on `PLAYER_REGEN_DISABLED`, or after a second. Files land in `<WoW>/Screenshots/WoWScrnShot_MMDDYY_HHMMSS.<jpg|tga|png>` per the
 `screenshotFormat` CVar; the companion converts to JPEG for the web (sips) and can only *display* jpg/png.
 
 ## SavedVariables mechanics and the Forever beta bug

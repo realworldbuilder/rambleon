@@ -26,7 +26,8 @@ ns.objectivesSeeded = false
 -- Settings -------------------------------------------------------------------
 -- RambleonDB.settings. A new setting is one line here; its type is the type of its default.
 local DEFAULTS = {
-  autoScreenshots = true,      -- pictures at level ups, marks and new zones
+  autoScreenshots = true,      -- pictures at level ups, marks, new zones, deaths, mounts and epic finds
+  cleanShots = true,           -- those pictures hide the game's interface for a blink
   debug = false,               -- debug chatter in chat
   welcomed = false,            -- the first-run welcome has been shown
   rpChat = true,               -- remember what is said in character around you (/say, /emote, /yell)
@@ -723,6 +724,8 @@ function ns.RecordLootFromChat(text)
   ns.AddEvent("LOOT", { itemID = item.itemID, name = item.name, quality = item.quality,
                         qualityName = QUALITY_NAMES[item.quality], count = tonumber(count) or 1 })
   stats.kept = stats.kept + 1
+  -- An epic or a legendary is worth a picture (heirlooms and tokens, above them, are not finds).
+  if item.quality == 4 or item.quality == 5 then ns.TakeScreenshot("LOOT", { name = item.name }, 0.8) end
 end
 
 ns.equippedSeen = {}
@@ -777,6 +780,7 @@ local PENDING_TTL = 15         -- seconds a pending reason stays valid for the n
 
 ns.pendingShot = nil           -- { reason, at, level, zone, subzone } while a Screenshot() is in flight
 ns.restoreUI = nil             -- shows our frames again once the picture is taken
+ns.uiFaded = false             -- the game's interface is out of sight for a picture
 ns.lastAutoShotAt = 0          -- GetTime()
 ns.shotStatus = "none"         -- none | ok | failed | unsupported | disabled
 
@@ -792,6 +796,29 @@ function ns.RestoreUIAfterShot()
   local restore = ns.restoreUI
   ns.restoreUI = nil
   if restore then pcall(restore) end
+end
+
+local FADE_FRAME = 0.1         -- the client draws one frame without the interface before the picture is taken
+local FADE_MAX = 1             -- it is back after this, whatever the client answers
+
+-- Fade the game's whole interface (the world and the names in it stay). RestoreUIAfterShot, the client's answer,
+-- a fight starting (Events.lua) and a timer each bring it back. Never in a fight: a player needs their bars. The one
+-- exception is your own death, when there is nothing left to press. Returns whether it faded.
+local function fadeUI(reason)
+  if not (ns.GetSetting("cleanShots") and UIParent and UIParent.SetAlpha and C_Timer and C_Timer.After) then return false end
+  if reason ~= "DEATH" and ns.SafeCall(InCombatLockdown) then return false end
+  local alpha = ns.Clean(ns.SafeCall(UIParent.GetAlpha, UIParent))
+  if type(alpha) ~= "number" then alpha = 1 end
+  local before = ns.restoreUI
+  ns.uiFaded = true
+  ns.restoreUI = function()
+    ns.uiFaded = false
+    UIParent:SetAlpha(alpha)
+    if before then before() end
+  end
+  UIParent:SetAlpha(0)
+  C_Timer.After(FADE_MAX, function() if ns.uiFaded then ns.RestoreUIAfterShot() end end)
+  return true
 end
 
 -- Returns the pending shot for SCREENSHOT_SUCCEEDED, or nil when the event is a manual screenshot.
@@ -827,8 +854,9 @@ function ns.TakeScreenshot(reason, fields, delay)
   -- Rambleon's own panel must not be in the picture: hide it now, show it again after the client answers.
   ns.RestoreUIAfterShot()
   if ns.UI and ns.UI.HideForScreenshot then ns.restoreUI = ns.UI.HideForScreenshot() end
-  local function fire()
+  local function shoot()
     ns.pendingShot = pending
+    pending.at = ns.Now()
     local ok, err = pcall(Screenshot)
     if not ok then
       ns.pendingShot = nil
@@ -838,6 +866,9 @@ function ns.TakeScreenshot(reason, fields, delay)
     else
       ns.Debug("screenshot requested (" .. pending.reason .. ")")
     end
+  end
+  local function fire()
+    if fadeUI(pending.reason) then C_Timer.After(FADE_FRAME, shoot) else shoot() end
   end
   if C_Timer and C_Timer.After then
     C_Timer.After((delay or 0) + 3, ns.RestoreUIAfterShot)   -- safety net if the client never answers

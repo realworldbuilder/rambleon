@@ -327,6 +327,14 @@ assertEq(WoW.screenshots, 5, "screenshot attempted")
 assertEq(lastOfType("SCREENSHOT").reason, "MANUAL", "a failed screenshot records no event")
 assertEq(ns.shotStatus, "failed", "shot status failed")
 assertEq(ns.pendingShot, nil, "pending shot cleared after failure")
+-- A mount: one memory, though the client also says it is a spell learned
+ns.SetAutoShots(false)                           -- its picture is tested with the others, after the evening
+WoW.state.spells[6896] = "Black Ram"
+WoW.Fire("NEW_MOUNT_ADDED", 71); WoW.Fire("LEARNED_SPELL_IN_SKILL_LINE", 6896)
+WoW.Fire("CHAT_MSG_SYSTEM", "You have learned a new spell: Black Ram.")
+ns.SetAutoShots(true)
+assertEq(lastOfType("MOUNT").name, "Black Ram", "mount name")
+assertEq(ns.session.counters.spellsLearned, 1, "a mount is not also a new spell")
 WoW.Fire("ACHIEVEMENT_EARNED", 6)
 assertEq(lastOfType("ACHIEVEMENT").name, "Level 10", "achievement name")
 assertEq(ns.session.counters.achievements, 1, "achievement counter")
@@ -578,6 +586,46 @@ do
   assert(RambleonPanel.pictures:GetText():find("off", 1, true), "and the row says so")
   RambleonPanel.picturesToggle:GetScript("OnClick")()
   assertEq(ns.AutoShotsEnabled(), true, "and on again")
+end
+
+-- Pictures of deaths, mounts and epic finds, with the game's interface out of sight for a blink
+do
+  local epic = "|cnIQ4:|Hitem:873::::::::10:::::|h[Staff of Jordan]|h|r"
+  local rare = "|cnIQ3:|Hitem:2140::::::::10:::::|h[Arcane Staff]|h|r"
+  local function shotsOf(fire, seconds)
+    WoW.Advance(31)                                -- past the rate limit and the death echo
+    local before = WoW.screenshots
+    fire(); WoW.Advance(seconds or 3)
+    return WoW.screenshots - before
+  end
+  assertEq(shotsOf(function() WoW.Fire("CHAT_MSG_LOOT", "You receive loot: " .. rare .. ".") end), 0, "no picture for a blue")
+  assertEq(shotsOf(function() WoW.Fire("CHAT_MSG_LOOT", "Moonhoof receives loot: " .. epic .. ".") end), 0, "nor for someone else's epic")
+  assertEq(shotsOf(function() WoW.Fire("CHAT_MSG_LOOT", "You receive loot: " .. epic .. ".") end), 1, "a picture for an epic")
+  assertEq(WoW.shotAlpha, 0, "the interface is not in it"); assertEq(UIParent:GetAlpha(), 1, "and is back after")
+  assertEq(ns.DescribeEvent(lastOfType("SCREENSHOT")), "Screenshot (Staff of Jordan)", "the picture says what of")
+  assertEq(shotsOf(function() WoW.Fire("NEW_MOUNT_ADDED", 71) end), 1, "a picture for a mount")
+  assertEq(lastOfType("SCREENSHOT").reason, "MOUNT", "mount screenshot reason")
+  -- in a fight the interface stays, except when you die
+  WoW.state.combat = true
+  assertEq(shotsOf(function() WoW.Fire("NEW_MOUNT_ADDED", 71) end), 1, "a picture in a fight")
+  assertEq(WoW.shotAlpha, 1, "keeps the interface")
+  assertEq(shotsOf(function() WoW.state.dead = true; WoW.Fire("PLAYER_DEAD"); WoW.Advance(2); WoW.Fire("PLAYER_DEAD") end), 1, "one picture for one death")
+  assertEq(WoW.shotAlpha, 0, "without the interface"); assertEq(lastOfType("SCREENSHOT").reason, "DEATH", "death screenshot reason")
+  WoW.state.dead, WoW.state.combat = false, false; WoW.Fire("PLAYER_UNGHOST")
+  -- a fight that starts in the blink brings it back; so does a client that never answers; a dimmed interface stays dimmed
+  WoW.Advance(31); WoW.Fire("NEW_MOUNT_ADDED", 71); WoW.Advance(0.55)
+  assertEq(UIParent:GetAlpha(), 0, "out of sight"); WoW.Fire("PLAYER_REGEN_DISABLED")
+  assertEq(UIParent:GetAlpha(), 1, "back the moment a fight starts")
+  local shot = Screenshot
+  Screenshot = function() end
+  WoW.Advance(31); UIParent:SetAlpha(0.8); WoW.Fire("NEW_MOUNT_ADDED", 71); WoW.Advance(0.7)
+  assertEq(UIParent:GetAlpha(), 0, "waiting for the client"); WoW.Advance(1)
+  assertEq(UIParent:GetAlpha(), 0.8, "back without an answer, as it was")
+  Screenshot = shot; UIParent:SetAlpha(1); ns.pendingShot = nil
+  ns.HandleSlash("shots clean off")
+  assertEq(ns.GetSetting("cleanShots"), false, "clean pictures off"); assertEq(ns.AutoShotsEnabled(), true, "pictures still on")
+  assertEq(shotsOf(function() WoW.Fire("NEW_MOUNT_ADDED", 71) end), 1, "a picture"); assertEq(WoW.shotAlpha, 1, "with the interface")
+  ns.HandleSlash("shots clean on")
 end
 
 -- An event this client does not know is recorded, not fatal

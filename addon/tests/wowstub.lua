@@ -108,6 +108,7 @@ WoW.failNextScreenshot = false
 -- The client writes the file, then fires SCREENSHOT_SUCCEEDED (or _FAILED) a moment later.
 function Screenshot()
   WoW.screenshots = WoW.screenshots + 1
+  WoW.shotAlpha = UIParent:GetAlpha()             -- what the picture shows of the interface
   local fail = WoW.failNextScreenshot
   WoW.failNextScreenshot = false
   table.insert(WoW.timers, { at = WoW.clock + 0.1, fn = function()
@@ -185,6 +186,13 @@ function CreateFrame(kind, name, parent, template)
   return f
 end
 UIParent = CreateFrame("Frame", "UIParent")
+UIParent.__alpha = 1
+function UIParent:SetAlpha(a) self.__alpha = a end
+function UIParent:GetAlpha() return self.__alpha end
+WoW.state.combat = false
+function InCombatLockdown() return WoW.state.combat end
+WoW.state.mounts = { [71] = { "Black Ram", 6896 } }
+C_MountJournal = { GetMountInfoByID = function(id) local m = WoW.state.mounts[id]; if m then return m[1], m[2] end end }
 
 function WoW.Fire(event, ...)
   for _, f in ipairs(WoW.frames) do
