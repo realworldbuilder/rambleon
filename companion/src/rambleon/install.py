@@ -41,10 +41,12 @@ def ensure_addon_source(paths: Paths) -> str | None:
 
 
 def link_status(paths: Paths) -> tuple[str, str]:
-    """(state, detail) where state in linked | copied | missing | broken | foreign | no-wow."""
+    """(state, detail) where state in built-in | linked | copied | missing | broken | foreign | no-wow."""
     dest = paths.addon_install
     if dest is None:
         return "no-wow", "WoW directory not found"
+    if paths.guide_install:
+        return "built-in", f"part of Forever Guide at {paths.guide_install}"
     if dest.is_symlink():
         target = Path(os.readlink(dest))
         if not dest.exists():
@@ -64,6 +66,8 @@ def link_status(paths: Paths) -> tuple[str, str]:
 def install_addon(paths: Paths, copy: bool = False) -> str:
     if paths.wow_dir is None or paths.addons_dir is None or paths.addon_install is None:
         raise RuntimeError("WoW directory not found (set RAMBLEON_WOW_DIR)")
+    if paths.guide_install:
+        return "nothing to install: the journal is part of Forever Guide, which is in the game"
     seeded = ensure_addon_source(paths)
     if not (paths.addon_src / f"{ADDON_NAME}.toc").exists():
         raise RuntimeError(f"AddOn source missing at {paths.addon_src}")

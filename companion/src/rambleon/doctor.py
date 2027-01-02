@@ -60,8 +60,8 @@ def run_doctor(paths: Paths, check_ai: bool = False) -> list[Check]:
 
     state, detail = link_status(paths)
     toc = _toc_interface(paths)
-    ok = state in ("linked", "copied")
-    label = {"linked": "INSTALLED (symlink)", "copied": "INSTALLED (copy)", "missing": "NOT INSTALLED",
+    ok = state in ("built-in", "linked", "copied")
+    label = {"built-in": "INSTALLED (Forever Guide)", "linked": "INSTALLED (symlink)", "copied": "INSTALLED (copy)", "missing": "NOT INSTALLED",
              "broken": "BROKEN LINK", "foreign": "SOMETHING ELSE", "no-wow": "NO WOW"}[state]
     checks.append(Check("Rambleon AddOn", label, f"{detail}; TOC Interface {toc or '?'}" if ok else detail + " — run `ramble install`", ok,
                         fix=None if ok else "install"))
@@ -73,7 +73,7 @@ def run_doctor(paths: Paths, check_ai: bool = False) -> list[Check]:
         checks.append(Check("SavedVariables", "FOUND", f"{len(sv)} file(s); newest {paths.redact(newest)} at {when}", True))
     else:
         checks.append(Check("SavedVariables", "NOT YET WRITTEN",
-                            "no Rambleon.lua under WTF yet — WoW writes it when you /reload, log out or quit", True, essential=False))
+                            "no saved journal under WTF yet — WoW writes it when you /reload, log out or quit", True, essential=False))
 
     shots = paths.screenshots_dir
     if shots and shots.is_dir():

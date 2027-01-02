@@ -116,7 +116,10 @@ def write_chapters_lua(chapters: list[dict[str, Any]], addon_src: Path) -> Path:
 
 def publish_chapters(archive: Archive, paths: Paths) -> tuple[Path, int]:
     chapters = build_chapters(archive, paths.exports_dir)
-    return write_chapters_lua(chapters, paths.addon_src), len(chapters)
+    path = write_chapters_lua(chapters, paths.addon_src)
+    if paths.guide_install:
+        path = write_chapters_lua(chapters, paths.guide_install)      # where the game reads them now
+    return path, len(chapters)
 
 
 def character_line(c: dict[str, Any]) -> str:

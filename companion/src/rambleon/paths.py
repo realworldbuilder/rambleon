@@ -6,6 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ADDON_NAME = "Rambleon"
+# Since 2 Jan 2027 the AddOn half of Rambleon is part of Forever Guide: the same RambleonDB in ForeverGuide.lua, the same
+# chapters in its folder. Rambleon.lua is still read, for the nights from before and for a player who kept the AddOn.
+GUIDE_NAME = "ForeverGuide"
 DEFAULT_WOW_ROOT = Path("/Applications/World of Warcraft")
 # Live Forever has its own product folder (wowf, since launch on 4 Nov 2026); the beta folder it shipped under
 # before can linger after the beta ends, so it comes second. Keep the others as fallbacks.
@@ -106,6 +109,12 @@ class Paths:
         return self.addons_dir / ADDON_NAME if self.addons_dir else None
 
     @property
+    def guide_install(self) -> Path | None:
+        """The installed Forever Guide, when it is one that keeps the journal."""
+        d = self.addons_dir / GUIDE_NAME if self.addons_dir else None
+        return d if d and (d / "Journal" / "Session.lua").exists() else None
+
+    @property
     def wtf_dir(self) -> Path | None:
         return self.wow_dir / "WTF" if self.wow_dir else None
 
@@ -118,11 +127,12 @@ class Paths:
         return self.wow_dir / "WTF" / "Config.wtf" if self.wow_dir else None
 
     def saved_variables_files(self, include_bak: bool = False) -> list[Path]:
-        """Every Rambleon SavedVariables file: account-wide and per-character."""
+        """Every SavedVariables file that can hold RambleonDB: account-wide and per-character. Forever Guide's older
+        saves do not; watch.process_file passes over those."""
         wtf = self.wtf_dir
         if not wtf or not wtf.is_dir():
             return []
-        names = [f"{ADDON_NAME}.lua"] + ([f"{ADDON_NAME}.lua.bak"] if include_bak else [])
+        names = [f"{n}.lua{end}" for end in ([""] + ([".bak"] if include_bak else [])) for n in (ADDON_NAME, GUIDE_NAME)]
         out: list[Path] = []
         for name in names:
             out.extend(wtf.glob(f"Account/*/SavedVariables/{name}"))

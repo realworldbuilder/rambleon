@@ -10,7 +10,7 @@ from typing import Any, Callable
 from .archive import Archive, blake, is_trivial
 from .luaparse import LuaParseError, TornFile, parse, to_python
 from .normalize import sessions_from_db
-from .paths import Paths
+from .paths import GUIDE_NAME, Paths
 from .screenshots import attach_screenshots
 
 Log = Callable[[str], None]
@@ -107,6 +107,8 @@ def process_file(path: Path, paths: Paths, archive: Archive, log: Log, copy_scre
     data = _read(path)
     if data is None:
         return []
+    if path.name.startswith(GUIDE_NAME) and b"RambleonDB = {" not in data:
+        return []                   # a Forever Guide from before it kept the journal: none of our business, not archived
     h = blake(data)
     if archive.has_hash(h):
         return []

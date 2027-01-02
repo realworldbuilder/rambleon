@@ -101,3 +101,35 @@ def test_a_failing_chapter_never_stops_the_watcher(tmp_path):
         raise ValueError("a bad file")
     watch(paths, Archive(paths.archive_dir), logs.append, interval=0.01, stop_after=0.1, tick=tick)
     assert len(ticks) > 1 and sum("background step failed" in m for m in logs) == 1   # said once, not every poll
+
+
+def test_nights_kept_by_forever_guide(tmp_path):
+    """The journal is part of Forever Guide now: the same table in ForeverGuide.lua, next to the guide's own."""
+    from rambleon.install import install_addon, link_status
+    from rambleon.publish import publish_chapters
+    paths, sv = fake_wow(tmp_path)
+    nights = (FIXTURES / "Rambleon_simulated.lua").read_bytes()
+    guide = sv.with_name("ForeverGuide.lua")
+    archive = Archive(paths.archive_dir)
+    logs = []
+    # a guide from before it kept the journal is passed over: not archived, nothing said
+    guide.write_bytes(b"\nForeverGuideDB = {\n}\n")
+    assert ingest_once(paths, archive, logs.append) == []
+    assert not list(archive.raw_dir.glob("*")) and logs == []
+    assert paths.guide_install is None and link_status(paths)[0] == "missing"
+    guide.write_bytes(b"\nForeverGuideDB = {\n[\"schema\"] = 1,\n}\n" + nights)
+    assert [o.split()[0] for o in ingest_once(paths, archive, logs.append)] == ["new", "new"]
+    # the old file beside it holds the same nights: still two
+    sv.write_bytes(nights)
+    ingest_once(paths, archive, logs.append)
+    assert len(archive.session_files()) == 2
+    # and the chapters go where the game reads them
+    addon = paths.addons_dir / "ForeverGuide"
+    (addon / "Journal").mkdir(parents=True)
+    (addon / "Journal" / "Session.lua").write_text("")
+    (tmp_path / "addon" / "Rambleon").mkdir(parents=True)
+    path, _ = publish_chapters(archive, paths)
+    assert path == addon / "Chapters.lua" and path.read_text().startswith("-- Generated")
+    assert path.read_text() == (tmp_path / "addon" / "Rambleon" / "Chapters.lua").read_text()
+    assert link_status(paths)[0] == "built-in"
+    assert "part of Forever Guide" in install_addon(paths) and not (paths.addons_dir / "Rambleon").exists()
